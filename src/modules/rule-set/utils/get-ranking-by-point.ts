@@ -26,13 +26,15 @@ export function getRankingByPoint(
     );
     let total = 0;
     for (const rule of ruleSet.scoringRules) {
+      // Regra sem peso gravado (anterior ao campo) conta como peso 1
+      const weight = rule.weight ?? 1;
       if (rule.strategy === Strategy.ComputedInverseProportional) {
-        total += applyScoreRule(rule, null, answersByQ);
+        total += applyScoreRule(rule, null, answersByQ) * weight;
       } else {
         const qId = String(rule.question._id);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const value: any = answersByQ.get(qId);
-        total += applyScoreRule(rule, value);
+        total += applyScoreRule(rule, value) * weight;
       }
     }
     ranking.push({ userId: user, totalScore: total });

@@ -1,5 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsMongoId, IsObject, IsOptional, IsString } from 'class-validator';
+import {
+  IsEnum,
+  IsMongoId,
+  IsNumber,
+  IsObject,
+  IsOptional,
+  IsPositive,
+  IsString,
+} from 'class-validator';
 import { RuleType } from '../enum/rule-type';
 import { Strategy } from '../enum/strategy';
 
@@ -36,5 +44,7 @@ export class UpdateRuleDtoInput {
 
   @ApiProperty({ required: false })
   @IsOptional()
+  @IsNumber()
+  @IsPositive()
   weight?: number;
 }
