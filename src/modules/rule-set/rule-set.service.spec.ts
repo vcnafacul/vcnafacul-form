@@ -144,6 +144,45 @@ describe('RuleSetService', () => {
       expect(result.scoringRules).toHaveLength(0);
     });
 
+    it('deve remover a regra mesmo quando o _id vem de outra instância (populate × findById)', async () => {
+      const rule = makeRule('Score');
+      const outra = makeRule('Score');
+      const ruleSet = makeRuleSet({ scoringRules: [rule, outra] });
+      ruleSetRepo.findById.mockResolvedValue(ruleSet);
+      // No banco, o conjunto (populate) e o findById devolvem objetos diferentes
+      ruleRepo.findById.mockResolvedValue({ ...rule, _id: new Types.ObjectId(String(rule._id)) });
+      ruleSetRepo.updateOne.mockResolvedValue(undefined);
+
+      const result = await service.addOrRemoveRule({
+        ruleSetId: ruleSet._id.toString(),
+        ruleId: rule._id.toString(),
+        action: Action.Remove,
+      });
+
+      expect(result.scoringRules.map((r) => String(r._id))).toEqual([String(outra._id)]);
+    });
+
+    it('deve remover a regra que mudou de tipo depois de entrar no conjunto', async () => {
+      const rule = makeRule('Score');
+      const ruleSet = makeRuleSet({ scoringRules: [rule] });
+      ruleSetRepo.findById.mockResolvedValue(ruleSet);
+      // A regra foi editada para TieBreaker (PATCH /rules/:id), mas continua em scoringRules
+      ruleRepo.findById.mockResolvedValue({
+        ...rule,
+        _id: new Types.ObjectId(String(rule._id)),
+        type: 'TieBreaker',
+      });
+      ruleSetRepo.updateOne.mockResolvedValue(undefined);
+
+      const result = await service.addOrRemoveRule({
+        ruleSetId: ruleSet._id.toString(),
+        ruleId: rule._id.toString(),
+        action: Action.Remove,
+      });
+
+      expect(result.scoringRules).toHaveLength(0);
+    });
+
     it('deve lançar NotFoundException quando RuleSet não existe', async () => {
       ruleSetRepo.findById.mockResolvedValue(null);
 

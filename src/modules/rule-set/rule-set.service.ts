@@ -4,6 +4,7 @@ import { GetAllInput } from 'src/common/base/interfaces/get-all.input';
 import { GetAllOutput } from 'src/common/base/interfaces/get-all.output';
 import { RuleType } from '../rule/enum/rule-type';
 import { RuleRepository } from '../rule/rule.repository';
+import { Rule } from '../rule/rule.schema';
 import { FormFullRepository } from '../form-full/form-full.repository';
 import { SubmissionRepository } from '../submission/submission.repository';
 import { Submission } from '../submission/submission.schema';
@@ -91,11 +92,11 @@ export class RuleSetService {
         ruleSet.tieBreakerRules.push(rule);
       }
     } else {
-      if (rule.type === RuleType.Score) {
-        ruleSet.scoringRules = ruleSet.scoringRules.filter((r) => r._id !== rule._id);
-      } else {
-        ruleSet.tieBreakerRules = ruleSet.tieBreakerRules.filter((r) => r._id !== rule._id);
-      }
+      // Compara como texto: o _id do populate e o do findById são instâncias diferentes.
+      // Tira das duas listas porque a regra pode ter mudado de tipo depois de entrar no conjunto.
+      const outra = (r: Rule) => String(r._id) !== String(rule._id);
+      ruleSet.scoringRules = ruleSet.scoringRules.filter(outra);
+      ruleSet.tieBreakerRules = ruleSet.tieBreakerRules.filter(outra);
     }
 
     await this.repository.updateOne(ruleSet);
