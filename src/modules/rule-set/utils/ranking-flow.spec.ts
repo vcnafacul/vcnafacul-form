@@ -283,9 +283,9 @@ describe('Fluxo completo de ranking', () => {
   });
 
   /**
-   * Cenário 6: Usuário sem submissão deve receber 0 pontos
+   * Cenário 6: Usuário sem submissão fica de fora do ranking
    */
-  it('deve atribuir 0 pontos para usuário sem submissão', () => {
+  it('deve deixar de fora do ranking o usuário sem submissão', () => {
     const qRenda = makeQuestion();
     const ruleRenda = makeRule(qRenda, 'Score', 'PerOption', {
       points: { 'Até 1 SM': 10 },
@@ -297,9 +297,67 @@ describe('Fluxo completo de ranking', () => {
 
     const ranking = getRankingByPoint(subs, ruleSet, ['A', 'B']);
 
-    expect(ranking).toEqual([
-      { rank: 1, userId: 'A', totalScore: 10 },
-      { rank: 2, userId: 'B', totalScore: 0 },
+    expect(ranking).toEqual([{ rank: 1, userId: 'A', totalScore: 10 }]);
+  });
+
+  /**
+   * Cenário 7: Dois sem submissão + regra de desempate não derrubam o ranking
+   */
+  it('não deve quebrar com dois usuários sem submissão e regra de desempate', () => {
+    const qRenda = makeQuestion();
+    const ruleRenda = makeRule(qRenda, 'Score', 'PerOption', { points: { 'Até 1 SM': 10 } });
+    const tbRule = makeRule(qRenda, 'TieBreaker', 'PerOption', { points: { 'Até 1 SM': 1 } });
+    const ruleSet = makeRuleSet([ruleRenda], [tbRule]);
+
+    const subs = new Map();
+    subs.set('A', makeSubmission('A', [{ questionId: qRenda._id, answer: 'Até 1 SM' }]));
+
+    const ranking = getRankingByPoint(subs, ruleSet, ['A', 'B', 'C']);
+    const result = resolveAllTies(getGroupRankingTie(ranking), ranking, ruleSet, subs);
+
+    expect(result).toEqual([{ rank: 1, userId: 'A', totalScore: 10 }]);
+  });
+
+  /**
+   * Cenário 8: Regra calculada (ComputedInverseProportional) como desempate
+   */
+  it('deve desempatar com regra ComputedInverseProportional', () => {
+    const qRenda = makeQuestion();
+    const qPessoas = makeQuestion();
+    const ruleScore = makeRule(qRenda, 'Score', 'PerOption', { points: { X: 5 } });
+    // renda per capita: menor vence
+    const tbComputed = makeRule(undefined, 'TieBreaker', 'ComputedInverseProportional', {
+      questionIds: [String(qRenda._id), String(qPessoas._id)],
+      expression: 'Q0 / Q1',
+      referenceValue: 500,
+      maxScore: 10,
+    });
+    const ruleSet = makeRuleSet([ruleScore], [tbComputed]);
+
+    const subs = new Map();
+    // A: 3000 / 2 = 1500 per capita -> 10 * 500/1500 = 3.33
+    subs.set(
+      'A',
+      makeSubmission('A', [
+        { questionId: qRenda._id, answer: 3000 },
+        { questionId: qPessoas._id, answer: 2 },
+      ]),
+    );
+    // B: 3000 / 6 = 500 per capita -> 10
+    subs.set(
+      'B',
+      makeSubmission('B', [
+        { questionId: qRenda._id, answer: 3000 },
+        { questionId: qPessoas._id, answer: 6 },
+      ]),
+    );
+
+    const ranking = getRankingByPoint(subs, ruleSet, ['A', 'B']);
+    const result = resolveAllTies(getGroupRankingTie(ranking), ranking, ruleSet, subs);
+
+    expect(result.map((r) => [r.rank, r.userId])).toEqual([
+      [1, 'B'],
+      [2, 'A'],
     ]);
   });
 });

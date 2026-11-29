@@ -215,7 +215,7 @@ describe('RuleSetService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
-    it('deve lançar NotFoundException quando submissions não encontradas', async () => {
+    it('deve deixar de fora quem não tem submission', async () => {
       const rule = makeRule('Score');
       const ruleSet = makeRuleSet({
         scoringRules: [rule],
@@ -224,9 +224,12 @@ describe('RuleSetService', () => {
       ruleSetRepo.findById.mockResolvedValue(ruleSet);
       submissionRepo.findByUsersId.mockResolvedValue([]);
 
-      await expect(
-        service.rankFormUsers({ ruleSetId: ruleSet._id.toString(), users: ['user1'] }),
-      ).rejects.toThrow(NotFoundException);
+      const result = await service.rankFormUsers({
+        ruleSetId: ruleSet._id.toString(),
+        users: ['user1'],
+      });
+
+      expect(result.rankings).toEqual([]);
     });
   });
 

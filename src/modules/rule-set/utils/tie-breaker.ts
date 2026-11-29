@@ -4,6 +4,7 @@ import { Submission } from 'src/modules/submission/submission.schema';
 import { RuleSet } from '../rule-set.schema';
 import { Rank } from '../value-object/rank';
 import { applyScoreRule } from './apply-score-rule';
+import { Strategy } from 'src/modules/rule/enum/strategy';
 
 /**
  * Resolve todos os empates do ranking aplicando as tieBreakerRules (lexicográfico).
@@ -53,7 +54,8 @@ export function resolveTie(
     // 3) Calcula a "chave de desempate" (vetor de pontos por regra) por usuário
     const tieKeys = new Map<string, number[]>();
     for (const item of group) {
-      const sub = subs.get(item.userId)!;
+      const sub = subs.get(item.userId);
+      if (!sub) continue; // sem resposta: chave vazia, vai para o fim do grupo
       const answersByQ = new Map<string, any>(
         sub.answers.map((a: { questionId: Types.ObjectId; answer: any }) => [
           a.questionId.toString(),
@@ -62,8 +64,11 @@ export function resolveTie(
       );
 
       const key: number[] = tieRules.map((rule: any) => {
-        // Suporta rule.question._id (ou rule.question direto, se for ObjectId)
-        const qId = String(rule.question._id); // vazio -> applyScoreRule lida como quiser
+        // Regra calculada não tem question: lê as perguntas de config.questionIds
+        if (rule.strategy === Strategy.ComputedInverseProportional) {
+          return applyScoreRule(rule, null, answersByQ);
+        }
+        const qId = String(rule.question?._id);
         // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
         const value = answersByQ.get(qId);
         // maior pontuação = melhor no critério
