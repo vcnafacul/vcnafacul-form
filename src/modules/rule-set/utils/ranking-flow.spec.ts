@@ -360,4 +360,77 @@ describe('Fluxo completo de ranking', () => {
       [2, 'A'],
     ]);
   });
+
+  /**
+   * Cenário 9: o peso da regra multiplica os pontos dela
+   */
+  it('deve multiplicar os pontos da regra pelo peso', () => {
+    const qRenda = makeQuestion();
+    const qEscola = makeQuestion();
+    const ruleRenda = makeRule(qRenda, 'Score', 'PerOption', { points: { Baixa: 10 } });
+    const ruleEscola = {
+      ...makeRule(qEscola, 'Score', 'PerOption', { points: { Pública: 10 } }),
+      weight: 2,
+    };
+    const ruleSet = makeRuleSet([ruleRenda, ruleEscola]);
+
+    const subs = new Map();
+    subs.set('A', makeSubmission('A', [{ questionId: qRenda._id, answer: 'Baixa' }]));
+    subs.set('B', makeSubmission('B', [{ questionId: qEscola._id, answer: 'Pública' }]));
+
+    const ranking = getRankingByPoint(subs, ruleSet, ['A', 'B']);
+
+    expect(ranking).toEqual([
+      { rank: 1, userId: 'B', totalScore: 20 },
+      { rank: 2, userId: 'A', totalScore: 10 },
+    ]);
+  });
+
+  /**
+   * Cenário 10: peso também vale para a regra calculada
+   */
+  it('deve aplicar o peso na regra ComputedInverseProportional', () => {
+    const qRenda = makeQuestion();
+    const qPessoas = makeQuestion();
+    const rule = {
+      ...makeRule(undefined, 'Score', 'ComputedInverseProportional', {
+        questionIds: [String(qRenda._id), String(qPessoas._id)],
+        expression: 'Q0 / Q1',
+        referenceValue: 500,
+        maxScore: 10,
+      }),
+      weight: 3,
+    };
+    const ruleSet = makeRuleSet([rule]);
+
+    const subs = new Map();
+    subs.set(
+      'A',
+      makeSubmission('A', [
+        { questionId: qRenda._id, answer: 1000 },
+        { questionId: qPessoas._id, answer: 2 },
+      ]),
+    );
+
+    expect(getRankingByPoint(subs, ruleSet, ['A'])).toEqual([
+      { rank: 1, userId: 'A', totalScore: 30 },
+    ]);
+  });
+
+  /**
+   * Cenário 11: regra antiga sem peso gravado conta como peso 1
+   */
+  it('deve tratar regra sem weight como peso 1', () => {
+    const qRenda = makeQuestion();
+    const rule = makeRule(qRenda, 'Score', 'PerOption', { points: { Baixa: 10 } });
+    delete rule.weight;
+    const ruleSet = makeRuleSet([rule]);
+
+    const subs = new Map();
+    subs.set('A', makeSubmission('A', [{ questionId: qRenda._id, answer: 'Baixa' }]));
+
+    expect(getRankingByPoint(subs, ruleSet, ['A'])).toEqual([
+      { rank: 1, userId: 'A', totalScore: 10 },
+    ]);
+  });
 });
