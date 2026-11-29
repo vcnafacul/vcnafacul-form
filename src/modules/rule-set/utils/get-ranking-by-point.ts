@@ -15,10 +15,8 @@ export function getRankingByPoint(
   const ranking: UserByPoint[] = [];
   for (const user of users) {
     const sub = subs.get(user);
-    if (!sub) {
-      ranking.push({ userId: user, totalScore: 0 });
-      continue;
-    }
+    // Quem não respondeu o formulário fica de fora do ranking
+    if (!sub) continue;
 
     const answersByQ = new Map<string, any>(
       sub.answers.map((a: { questionId: Types.ObjectId; answer: any }) => [
