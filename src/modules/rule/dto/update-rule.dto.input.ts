@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsBoolean,
   IsEnum,
   IsMongoId,
   IsNumber,
@@ -47,4 +48,13 @@ export class UpdateRuleDtoInput {
   @IsNumber()
   @IsPositive()
   weight?: number;
+
+  @ApiProperty({
+    required: false,
+    default: true,
+    description: 'Regra inativa não entra no cálculo',
+  })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
 }

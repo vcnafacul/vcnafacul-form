@@ -18,7 +18,8 @@ export function resolveTie(
   subs: Map<string, Submission>,
 ): Rank[] {
   if (!Array.isArray(ranking) || ranking.length === 0) return [];
-  const tieRules = ruleSet?.tieBreakerRules ?? [];
+  // Regra inativa não desempata; sem o campo conta como ativa
+  const tieRules = (ruleSet?.tieBreakerRules ?? []).filter((r) => r.active !== false);
   if (tieRules.length === 0) {
     // Sem regras de desempate: só retorna ordenado por rank asc (e score desc p/ estabilidade)
     return [...ranking].sort(
