@@ -53,6 +53,8 @@ function applyNumericRange(rule: Rule, value: any): number {
     min?: number | null;
     max?: number | null;
     points: number;
+    includeMin?: boolean;
+    includeMax?: boolean;
   }>;
   if (!ranges) return 0;
 
@@ -62,8 +64,11 @@ function applyNumericRange(rule: Rule, value: any): number {
   for (const range of ranges) {
     const min = range.min ?? Number.NEGATIVE_INFINITY;
     const max = range.max ?? Number.POSITIVE_INFINITY;
+    // O limite entra na faixa, a não ser que includeMin/includeMax seja false
+    const acimaDoMin = range.includeMin === false ? numValue > min : numValue >= min;
+    const abaixoDoMax = range.includeMax === false ? numValue < max : numValue <= max;
 
-    if (numValue >= min && numValue <= max) {
+    if (acimaDoMin && abaixoDoMax) {
       return range.points;
     }
   }

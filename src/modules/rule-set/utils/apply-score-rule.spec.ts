@@ -94,6 +94,51 @@ describe('applyScoreRule', () => {
       const rule = makeRule(Strategy.NumericRange, { ranges });
       expect(applyScoreRule(rule, '500')).toBe(10);
     });
+
+    describe('limites da faixa (ticket 064/02)', () => {
+      it('sem includeMin/includeMax, os dois limites entram', () => {
+        const rule = makeRule(Strategy.NumericRange, {
+          ranges: [{ min: 10, max: 20, points: 5 }],
+        });
+        expect(applyScoreRule(rule, 10)).toBe(5);
+        expect(applyScoreRule(rule, 20)).toBe(5);
+      });
+
+      it('includeMin: false deixa o mínimo de fora', () => {
+        const rule = makeRule(Strategy.NumericRange, {
+          ranges: [{ min: 10, max: 20, points: 5, includeMin: false }],
+        });
+        expect(applyScoreRule(rule, 10)).toBe(0);
+        expect(applyScoreRule(rule, 10.01)).toBe(5);
+      });
+
+      it('includeMax: false deixa o máximo de fora', () => {
+        const rule = makeRule(Strategy.NumericRange, {
+          ranges: [{ min: 10, max: 20, points: 5, includeMax: false }],
+        });
+        expect(applyScoreRule(rule, 20)).toBe(0);
+        expect(applyScoreRule(rule, 19.99)).toBe(5);
+      });
+
+      it('faixas encostadas: o limite vai para a faixa que o inclui', () => {
+        const rule = makeRule(Strategy.NumericRange, {
+          ranges: [
+            { min: 0, max: 1000, points: 10, includeMax: false },
+            { min: 1000, max: 2000, points: 5 },
+          ],
+        });
+        expect(applyScoreRule(rule, 999)).toBe(10);
+        expect(applyScoreRule(rule, 1000)).toBe(5);
+      });
+
+      it('limite infinito (null) ignora o include', () => {
+        const rule = makeRule(Strategy.NumericRange, {
+          ranges: [{ min: null, max: null, points: 1, includeMin: false, includeMax: false }],
+        });
+        expect(applyScoreRule(rule, -1e9)).toBe(1);
+        expect(applyScoreRule(rule, 1e9)).toBe(1);
+      });
+    });
   });
 
   describe('strategy desconhecida', () => {
