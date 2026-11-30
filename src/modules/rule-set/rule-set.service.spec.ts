@@ -254,6 +254,16 @@ describe('RuleSetService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('deve recusar o ranking quando todas as regras de pontuação estão inativas', async () => {
+      const rule = { ...makeRule('Score'), active: false };
+      const ruleSet = makeRuleSet({ scoringRules: [rule], form: { _id: new Types.ObjectId() } });
+      ruleSetRepo.findById.mockResolvedValue(ruleSet);
+
+      await expect(
+        service.rankFormUsers({ ruleSetId: ruleSet._id.toString(), users: ['user1'] }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
     it('deve deixar de fora quem não tem submission', async () => {
       const rule = makeRule('Score');
       const ruleSet = makeRuleSet({

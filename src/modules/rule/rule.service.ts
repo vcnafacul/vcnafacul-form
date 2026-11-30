@@ -109,6 +109,7 @@ export class RuleService {
     if (dto.strategy !== undefined) rule.strategy = dto.strategy;
     if (dto.config !== undefined) rule.config = dto.config;
     if (dto.weight !== undefined) rule.weight = dto.weight;
+    if (dto.active !== undefined) rule.active = dto.active;
 
     await this.repository.updateOne(rule);
     return rule;

@@ -433,4 +433,65 @@ describe('Fluxo completo de ranking', () => {
       { rank: 1, userId: 'A', totalScore: 10 },
     ]);
   });
+
+  /**
+   * Cenário 12: regra de pontuação inativa não soma (ticket 064/01)
+   */
+  it('deve ignorar regra de pontuação inativa', () => {
+    const qRenda = makeQuestion();
+    const qEscola = makeQuestion();
+    const ruleRenda = makeRule(qRenda, 'Score', 'PerOption', { points: { Baixa: 10 } });
+    const ruleEscola = {
+      ...makeRule(qEscola, 'Score', 'PerOption', { points: { Pública: 50 } }),
+      active: false,
+    };
+    const ruleSet = makeRuleSet([ruleRenda, ruleEscola]);
+
+    const subs = new Map();
+    subs.set(
+      'A',
+      makeSubmission('A', [
+        { questionId: qRenda._id, answer: 'Baixa' },
+        { questionId: qEscola._id, answer: 'Pública' },
+      ]),
+    );
+
+    expect(getRankingByPoint(subs, ruleSet, ['A'])).toEqual([
+      { rank: 1, userId: 'A', totalScore: 10 },
+    ]);
+  });
+
+  /**
+   * Cenário 13: regra de desempate inativa não desempata (ticket 064/01)
+   */
+  it('deve ignorar regra de desempate inativa', () => {
+    const qRenda = makeQuestion();
+    const qEscola = makeQuestion();
+    const ruleScore = makeRule(qRenda, 'Score', 'PerOption', { points: { X: 5 } });
+    // Só C estudou em escola pública: ativa, a regra põe C na frente
+    const tbEscola = makeRule(qEscola, 'TieBreaker', 'PerOption', { points: { Pública: 10 } });
+
+    const subs = new Map();
+    subs.set('A', makeSubmission('A', [{ questionId: qRenda._id, answer: 'X' }]));
+    subs.set('B', makeSubmission('B', [{ questionId: qRenda._id, answer: 'X' }]));
+    subs.set(
+      'C',
+      makeSubmission('C', [
+        { questionId: qRenda._id, answer: 'X' },
+        { questionId: qEscola._id, answer: 'Pública' },
+      ]),
+    );
+
+    const ordem = (tb: any) => {
+      const ruleSet = makeRuleSet([ruleScore], [tb]);
+      const ranking = getRankingByPoint(subs, ruleSet, ['A', 'B', 'C']);
+      return resolveAllTies(getGroupRankingTie(ranking), ranking, ruleSet, subs).map(
+        (r) => r.userId,
+      );
+    };
+
+    expect(ordem(tbEscola)).toEqual(['C', 'A', 'B']);
+    // Inativa, o desempate cai na ordem do userId
+    expect(ordem({ ...tbEscola, active: false })).toEqual(['A', 'B', 'C']);
+  });
 });

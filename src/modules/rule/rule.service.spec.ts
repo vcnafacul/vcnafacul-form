@@ -114,6 +114,27 @@ describe('RuleService', () => {
       expect(ruleRepo.updateOne).toHaveBeenCalled();
     });
 
+    it('deve ligar e desligar a regra pelo active', async () => {
+      const existingRule = { ...mockRule, active: true };
+      ruleRepo.findById.mockResolvedValue(existingRule);
+      ruleRepo.updateOne.mockResolvedValue(undefined);
+
+      const desligada = await service.update(existingRule._id.toString(), { active: false });
+      expect(desligada.active).toBe(false);
+
+      const ligada = await service.update(existingRule._id.toString(), { active: true });
+      expect(ligada.active).toBe(true);
+    });
+
+    it('não deve mexer no active quando ele não vem no update', async () => {
+      const existingRule = { ...mockRule, active: false };
+      ruleRepo.findById.mockResolvedValue(existingRule);
+      ruleRepo.updateOne.mockResolvedValue(undefined);
+
+      const result = await service.update(existingRule._id.toString(), { name: 'Outro' });
+      expect(result.active).toBe(false);
+    });
+
     it('deve lançar NotFoundException quando regra não existe', async () => {
       ruleRepo.findById.mockResolvedValue(null);
 

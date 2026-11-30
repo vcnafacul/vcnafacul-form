@@ -120,8 +120,8 @@ export class RuleSetService {
 
   public async rankFormUsers({ ruleSetId, users }: RankingDtoInput): Promise<RankingDtoOutput> {
     const ruleSet = await this.getRuleSet(ruleSetId);
-    if (ruleSet.scoringRules.length === 0) {
-      throw new BadRequestException('RuleSet has no scoring rules');
+    if (!ruleSet.scoringRules.some((r) => r.active !== false)) {
+      throw new BadRequestException('RuleSet has no active scoring rules');
     }
     const subs = await this.getSubmissions(users, ruleSet.form._id);
     const subByUser = new Map<string, Submission>(subs.map((s) => [s.userId, s]));

@@ -26,6 +26,8 @@ export function getRankingByPoint(
     );
     let total = 0;
     for (const rule of ruleSet.scoringRules) {
+      // Regra inativa não entra no cálculo; sem o campo (anterior a ele) conta como ativa
+      if (rule.active === false) continue;
       // Regra sem peso gravado (anterior ao campo) conta como peso 1
       const weight = rule.weight ?? 1;
       if (rule.strategy === Strategy.ComputedInverseProportional) {
