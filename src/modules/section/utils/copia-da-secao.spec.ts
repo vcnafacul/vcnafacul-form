@@ -62,4 +62,24 @@ describe('copiarQuestoes (tickets-documentacao, 18)', () => {
   it('mantém se a questão estava ativa', () => {
     expect(copias.map((c) => c.active)).toEqual([true, false]);
   });
+
+  it('mantém o formato da pergunta de número e não inventa em quem não tem (065, 04b)', () => {
+    const [comFormato, semFormato] = copiarQuestoes([
+      {
+        _id: new Types.ObjectId(),
+        text: 'Renda da família',
+        answerType: 'Number',
+        format: 'currency',
+        collection: 'Single',
+      },
+      {
+        _id: new Types.ObjectId(),
+        text: 'Pessoas na casa',
+        answerType: 'Number',
+        collection: 'Single',
+      },
+    ]);
+    expect(comFormato).toMatchObject({ format: 'currency' });
+    expect(semFormato).not.toHaveProperty('format');
+  });
 });

@@ -13,6 +13,7 @@ import {
 import { Type } from 'class-transformer';
 import { AnswerCollectionType } from '../enum/answer-collection-type';
 import { AnswerType } from '../enum/answer-type';
+import { NumberFormat } from '../enum/number-format';
 import { ComplexConditionDtoInput } from './complex-condition.dto.input';
 
 export class CreateQuestionDtoInput {
@@ -33,6 +34,15 @@ export class CreateQuestionDtoInput {
   @ApiProperty({ enum: AnswerType })
   @IsEnum(AnswerType, { message: 'Tipo de resposta inválido' })
   answerType: AnswerType;
+
+  /**
+   * Formato da pergunta de número (tickets/065, card 04b). Sem o campo aqui,
+   * o `whitelist` do ValidationPipe o descartava. Ausente = inteiro.
+   */
+  @ApiPropertyOptional({ enum: NumberFormat, description: 'Só com answerType = Number' })
+  @IsOptional()
+  @IsEnum(NumberFormat, { message: 'Formato de número inválido' })
+  format?: NumberFormat;
 
   @ApiProperty({
     enum: AnswerCollectionType,

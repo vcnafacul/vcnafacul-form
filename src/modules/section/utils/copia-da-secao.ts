@@ -18,6 +18,7 @@ interface QuestaoCopiavel {
   text: string;
   helpText?: string;
   answerType: unknown;
+  format?: unknown;
   collection: unknown;
   options?: string[];
   active?: boolean;
@@ -56,6 +57,7 @@ export function copiarQuestoes<T extends QuestaoCopiavel>(originais: T[]): T[] {
         : q.conditions,
     };
     if (q.helpText) copia.helpText = q.helpText;
+    if (q.format) copia.format = q.format;
     return { ...copia, createdAt: new Date(), updatedAt: new Date() } as unknown as T;
   });
 }

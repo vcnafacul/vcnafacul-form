@@ -9,6 +9,7 @@ jest.mock('../section/section.repository', () => ({ SectionRepository: class {} 
 import { QuestionSevice } from './question.service';
 import { AnswerType } from './enum/answer-type';
 import { AnswerCollectionType } from './enum/answer-collection-type';
+import { NumberFormat } from './enum/number-format';
 
 /** Repositórios dublados: o que importa é o que chega para gravar. */
 function montar() {
@@ -33,7 +34,7 @@ function montar() {
     ),
     findById: jest.fn().mockResolvedValue(existente),
     updateFields: jest.fn(),
-    model: { find: jest.fn().mockResolvedValue([]) },
+    model: { find: jest.fn().mockResolvedValue([]), updateOne: jest.fn() },
   };
   const sectionRepository = {
     findById: jest.fn().mockResolvedValue({ questions: [] }),
@@ -177,6 +178,56 @@ describe('QuestionSevice', () => {
         message: 'Uma questão não pode ter condição sobre ela mesma',
       });
       expect(repository.updateFields).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('formato da pergunta de número (tickets/065, 04b)', () => {
+    const dto = {
+      sectionId: 's1',
+      text: 'Renda da família',
+      answerType: AnswerType.Number,
+      collection: AnswerCollectionType.Single,
+    };
+
+    it('criar: grava o formato em pergunta de número', async () => {
+      const { service, repository } = montar();
+      await service.create({ ...dto, format: NumberFormat.Currency });
+      expect(repository.create.mock.calls[0][0]).toMatchObject({ format: 'currency' });
+    });
+
+    it('⚠️ criar: recusa formato em pergunta que não é de número', async () => {
+      const { service, repository } = montar();
+      await expect(
+        service.create({ ...dto, answerType: AnswerType.Text, format: NumberFormat.Currency }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it('editar: recusa formato quando a pergunta gravada não é de número', async () => {
+      const { service, repository, existente } = montar();
+      Object.assign(existente, { answerType: AnswerType.Text });
+      await expect(
+        service.update(String(existente._id), { format: NumberFormat.Decimal }),
+      ).rejects.toMatchObject({ status: 400 });
+      expect(repository.updateFields).not.toHaveBeenCalled();
+    });
+
+    it('editar: troca só o formato de uma pergunta de número', async () => {
+      const { service, repository, existente } = montar();
+      Object.assign(existente, { answerType: AnswerType.Number });
+      await service.update(String(existente._id), { format: NumberFormat.Decimal });
+      expect(repository.updateFields.mock.calls[0][1]).toMatchObject({ format: 'decimal' });
+      expect(repository.model.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('⚠️ editar: deixou de ser número, o formato antigo é removido', async () => {
+      const { service, repository, existente } = montar();
+      Object.assign(existente, { answerType: AnswerType.Number, format: NumberFormat.Currency });
+      await service.update(String(existente._id), { answerType: AnswerType.Text });
+      expect(repository.model.updateOne).toHaveBeenCalledWith(
+        { _id: existente._id },
+        { $unset: { format: 1 } },
+      );
     });
   });
 });
