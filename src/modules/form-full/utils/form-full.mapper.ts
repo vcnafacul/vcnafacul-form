@@ -5,9 +5,7 @@ import { SectionBase } from '../schema/section-base.schema';
 import { Types } from 'mongoose';
 
 function mapSection(s: Section, isGlobal: boolean): SectionBase {
-  const filteredQuestions = s.questions.filter(
-    (q) => !q.deleted && q.active === true,
-  );
+  const filteredQuestions = s.questions.filter((q) => !q.deleted && q.active === true);
 
   return {
     _id: s._id,
@@ -21,6 +19,7 @@ function mapSection(s: Section, isGlobal: boolean): SectionBase {
       text: q.text,
       helpText: q.helpText,
       answerType: q.answerType,
+      ...(q.format ? { format: q.format } : {}),
       collection: q.collection,
       conditions: q.conditions,
       options: q.options,

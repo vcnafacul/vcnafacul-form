@@ -11,6 +11,8 @@ import { Question } from './question.schema';
 import { SectionRepository } from '../section/section.repository';
 import { condicoesIguais } from './utils/condicoes-iguais';
 
+const FORMATO_SO_EM_NUMERO = 'O formato só pode ser usado em pergunta de número';
+
 @Injectable()
 export class QuestionSevice {
   constructor(
@@ -26,6 +28,10 @@ export class QuestionSevice {
 
     if (dto.conditions) {
       await this.validateConditions(dto.conditions);
+    }
+
+    if (dto.format && dto.answerType !== AnswerType.Number) {
+      throw new HttpException(FORMATO_SO_EM_NUMERO, HttpStatus.BAD_REQUEST);
     }
 
     let question!: Question;
@@ -88,6 +94,12 @@ export class QuestionSevice {
       dto.options = [];
     }
 
+    // O formato só existe em pergunta de número (tickets/065, card 04b).
+    const tipoFinal = dto.answerType ?? existingQuestion.answerType;
+    if (dto.format && tipoFinal !== AnswerType.Number) {
+      throw new HttpException(FORMATO_SO_EM_NUMERO, HttpStatus.BAD_REQUEST);
+    }
+
     // Opção removida ou renomeada que outra questão usa em condição: a
     // condição nunca mais seria atendida (card 20).
     if (dto.options && existingQuestion.options?.length) {
@@ -105,6 +117,13 @@ export class QuestionSevice {
 
     try {
       await this.repository.updateFields(existingQuestion._id, dto);
+      // Deixou de ser número: o formato antigo não pode ficar para trás.
+      if (tipoFinal !== AnswerType.Number && existingQuestion.format) {
+        await this.repository.model.updateOne(
+          { _id: existingQuestion._id },
+          { $unset: { format: 1 } },
+        );
+      }
       const updatedQuestion = await this.repository.findById(id);
       return updatedQuestion!;
     } catch {
