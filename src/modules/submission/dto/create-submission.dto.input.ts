@@ -1,13 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import {
-  IsArray,
-  IsDateString,
-  IsMongoId,
-  IsNotEmpty,
-  IsString,
-  ValidateNested,
-} from 'class-validator';
+import { IsArray, IsMongoId, IsNotEmpty, IsString, ValidateNested } from 'class-validator';
 
 export class AnswerDto {
   @ApiProperty()
@@ -37,18 +30,6 @@ export class CreateSubmissionDtoInput {
   @ApiProperty()
   @IsString()
   studentId: string;
-
-  @ApiProperty()
-  @IsString()
-  name: string;
-
-  @ApiProperty()
-  @IsString()
-  email: string;
-
-  @IsDateString()
-  @ApiProperty()
-  birthday: Date;
 
   @ApiProperty({ type: [AnswerDto] })
   @IsArray()
